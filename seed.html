@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0F172A" />
+  <meta name="robots" content="noindex" />
+  <title>Seeder Data Demo — Aplikasi Ujian Online</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* Gaya khusus halaman seeder, memakai design token dari css/style.css */
+    .seed-log-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 460px;
+      overflow-y: auto;
+    }
+    .seed-log {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border-left: 4px solid var(--border-strong);
+      background: var(--surface-2);
+      font-size: 13.5px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .seed-log--ok { background: var(--emerald-100); border-left-color: var(--emerald-500); color: #064e3b; }
+    .seed-log--skip { background: var(--amber-100); border-left-color: var(--amber-500); color: #78350f; }
+    .seed-log--error { background: var(--red-100); border-left-color: var(--red-500); color: #7f1d1d; }
+    .seed-log--info { background: var(--blue-100); border-left-color: var(--blue-600); color: var(--navy-700); }
+    .seed-log--muted { color: var(--text-muted); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- ===== Topbar ===== -->
+    <header class="topbar">
+      <div class="topbar__brand">
+        <div class="topbar__logo">CBT</div>
+        <div>
+          <div class="topbar__title">Seeder Data Demo</div>
+          <div class="topbar__sub" id="topbarUser">Memeriksa sesi login...</div>
+        </div>
+      </div>
+      <div class="topbar__user">
+        <a class="btn btn--sm" href="guru.html" style="background: rgba(255,255,255,.14); color:#fff;">Buka Dashboard</a>
+      </div>
+    </header>
+
+    <div class="app__body single">
+      <main class="main-area">
+        <div class="page-head">
+          <h1>Isi Data Demo SMP</h1>
+          <p>Menambahkan data contoh realistis (pengaturan sekolah, kelas, bank soal, dan 1 paket ujian) ke Firestore.</p>
+        </div>
+
+        <div class="card">
+          <div class="alert alert--warn">
+            <span>Halaman ini hanya berfungsi bila Anda login sebagai <strong>Guru/Admin</strong>. Data yang sudah ada
+              <strong>tidak akan ditimpa</strong> — akan dilewati agar aman dijalankan berulang kali.</span>
+          </div>
+          <div class="btn-group mt-12">
+            <button type="button" class="btn btn--primary btn--lg" id="seedBtn">Isi Data Demo SMP</button>
+            <button type="button" class="btn btn--ghost btn--lg" id="clearLogBtn">Bersihkan Log</button>
+          </div>
+        </div>
+
+        <div class="card mt-16">
+          <div class="section-title">
+            <h2>Log Status</h2>
+            <span class="badge badge--blue" id="logCount">0 baris</span>
+          </div>
+          <div class="seed-log-box" id="logPanel">
+            <div class="seed-log seed-log--muted">Belum ada proses. Klik tombol "Isi Data Demo SMP" untuk memulai.</div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { db } from "./js/firebase-config.js";
+    import { protectPage, showToast, setButtonLoading } from "./js/auth.js";
+    import {
+      doc,
+      getDoc,
+      setDoc,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const $ = (id) => document.getElementById(id);
+
+    let profile = null;
+    let logLines = 0;
+
+    /* =========================================================
+       DATA DEMO
+       Menggunakan docId tetap (deterministik) agar proses aman
+       dijalankan berulang kali tanpa menghasilkan data ganda.
+       ========================================================= */
+
+    const DEMO_SETTINGS = {
+      namaSekolah: "SMP Negeri 1 Contoh",
+      tahunAjaran: "2026/2027",
+      semester: "Ganjil",
+      kepalaSekolah: "Drs. Bambang Setiawan, M.Pd."
+    };
+
+    const DEMO_CLASSES = [
+      { docId: "demo-kelas-7a", nama: "7A", tingkat: "7" },
+      { docId: "demo-kelas-8a", nama: "8A", tingkat: "8" },
+      { docId: "demo-kelas-9a", nama: "9A", tingkat: "9" }
+    ];
+
+    const DEMO_QUESTIONS = [
+      // --- 5 Soal Matematika Kelas 7 ---
+      {
+        docId: "demo-mtk-01", kelas: "7", mapel: "Matematika", kunci: "C",
+        pertanyaan: "Hasil dari -12 + 25 - (-8) adalah ....",
+        opsiA: "5", opsiB: "11", opsiC: "21", opsiD: "45"
+      },
+      {
+        docId: "demo-mtk-02", kelas: "7", mapel: "Matematika", kunci: "A",
+        pertanyaan: "KPK dari 12 dan 18 adalah ....",
+        opsiA: "36", opsiB: "48", opsiC: "54", opsiD: "72"
+      },
+      {
+        docId: "demo-mtk-03", kelas: "7", mapel: "Matematika", kunci: "B",
+        pertanyaan: "Bentuk paling sederhana dari pecahan 4/12 adalah ....",
+        opsiA: "1/2", opsiB: "1/3", opsiC: "2/3", opsiD: "3/4"
+      },
+      {
+        docId: "demo-mtk-04", kelas: "7", mapel: "Matematika", kunci: "C",
+        pertanyaan: "Nilai x yang memenuhi persamaan x + 7 = 15 adalah ....",
+        opsiA: "6", opsiB: "7", opsiC: "8", opsiD: "22"
+      },
+      {
+        docId: "demo-mtk-05", kelas: "7", mapel: "Matematika", kunci: "D",
+        pertanyaan: "Hasil dari 3 pangkat 2 dikali 2 pangkat 3 adalah ....",
+        opsiA: "24", opsiB: "36", opsiC: "48", opsiD: "72"
+      },
+
+      // --- 5 Soal IPA Kelas 7 ---
+      {
+        docId: "demo-ipa-01", kelas: "7", mapel: "IPA", kunci: "A",
+        pertanyaan: "Satuan Sistem Internasional (SI) untuk besaran panjang adalah ....",
+        opsiA: "meter", opsiB: "gram", opsiC: "sekon", opsiD: "ampere"
+      },
+      {
+        docId: "demo-ipa-02", kelas: "7", mapel: "IPA", kunci: "B",
+        pertanyaan: "Alat ukur yang digunakan untuk mengukur suhu adalah ....",
+        opsiA: "barometer", opsiB: "termometer", opsiC: "anemometer", opsiD: "higrometer"
+      },
+      {
+        docId: "demo-ipa-03", kelas: "7", mapel: "IPA", kunci: "C",
+        pertanyaan: "Perubahan wujud benda dari cair menjadi gas disebut ....",
+        opsiA: "mencair", opsiB: "membeku", opsiC: "menguap", opsiD: "mengembun"
+      },
+      {
+        docId: "demo-ipa-04", kelas: "7", mapel: "IPA", kunci: "B",
+        pertanyaan: "Organisme yang dapat membuat makanan sendiri disebut ....",
+        opsiA: "heterotrof", opsiB: "autotrof", opsiC: "parasit", opsiD: "saprofit"
+      },
+      {
+        docId: "demo-ipa-05", kelas: "7", mapel: "IPA", kunci: "C",
+        pertanyaan: "Zat tunggal yang tersusun dari satu jenis atom saja disebut ....",
+        opsiA: "senyawa", opsiB: "campuran", opsiC: "unsur", opsiD: "larutan"
+      }
+    ];
+
+    const DEMO_EXAM = {
+      docId: "demo-uas-mtk-7",
+      judul: "UAS Matematika Kelas 7",
+      kelas: "7",
+      mapel: "Matematika",
+      durasi: 30
+    };
+
+    /* =========================================================
+       LOG KE LAYAR
+       ========================================================= */
+
+    function log(message, type = "info") {
+      const panel = $("logPanel");
+      if (logLines === 0) panel.innerHTML = "";
+
+      const line = document.createElement("div");
+      line.className = `seed-log seed-log--${type}`;
+      line.textContent = message;
+      panel.appendChild(line);
+      panel.scrollTop = panel.scrollHeight;
+
+      logLines += 1;
+      $("logCount").textContent = `${logLines} baris`;
+    }
+
+    function shortText(text, max = 52) {
+      const value = String(text || "");
+      return value.length > max ? `${value.slice(0, max)}…` : value;
+    }
+
+    /* =========================================================
+       PROSES SEED
+       ========================================================= */
+
+    /**
+     * Menulis satu dokumen bila belum ada.
+     * @returns {Promise<"ok"|"skip"|"error">}
+     */
+    async function seedDoc(collectionName, docId, data, label) {
+      try {
+        const ref = doc(db, collectionName, docId);
+        const snap = await getDoc(ref);
+
+        if (snap.exists()) {
+          log(`[LEWAT] ${label} — sudah ada, tidak ditimpa.`, "skip");
+          return "skip";
+        }
+
+        await setDoc(ref, data);
+        log(`[BERHASIL] ${label} — dokumen dibuat.`, "ok");
+        return "ok";
+      } catch (error) {
+        log(`[GAGAL] ${label} — ${error.message}`, "error");
+        return "error";
+      }
+    }
+
+    function buildExamSnapshot() {
+      return DEMO_QUESTIONS
+        .filter((soal) => soal.mapel === DEMO_EXAM.mapel && String(soal.kelas) === String(DEMO_EXAM.kelas))
+        .map((soal) => ({
+          id: soal.docId,
+          pertanyaan: soal.pertanyaan,
+          opsiA: soal.opsiA,
+          opsiB: soal.opsiB,
+          opsiC: soal.opsiC,
+          opsiD: soal.opsiD,
+          kunci: soal.kunci
+        }));
+    }
+
+    async function runSeed() {
+      const stats = { ok: 0, skip: 0, error: 0 };
+      const tally = (status) => {
+        stats[status] += 1;
+      };
+
+      log("Mulai mengisi data demo ke Firestore (project: ujian-smp-demo)...", "info");
+
+      // 1) Pengaturan sekolah
+      tally(await seedDoc(
+        "settings",
+        "school",
+        { ...DEMO_SETTINGS, updatedAt: serverTimestamp(), updatedBy: profile.uid },
+        `Pengaturan sekolah "${DEMO_SETTINGS.namaSekolah}"`
+      ));
+
+      // 2) Kelas 7A, 8A, 9A
+      for (const kelas of DEMO_CLASSES) {
+        const { docId, ...data } = kelas;
+        tally(await seedDoc(
+          "classes",
+          docId,
+          { ...data, createdAt: serverTimestamp() },
+          `Kelas ${kelas.nama} (tingkat ${kelas.tingkat})`
+        ));
+      }
+
+      // 3) Bank soal: 5 Matematika + 5 IPA
+      for (const soal of DEMO_QUESTIONS) {
+        const { docId, ...data } = soal;
+        tally(await seedDoc(
+          "questions",
+          docId,
+          { ...data, createdAt: serverTimestamp(), createdBy: profile.uid },
+          `Soal ${soal.mapel} (${soal.kunci}) — ${shortText(soal.pertanyaan)}`
+        ));
+      }
+
+      // 4) Paket ujian memakai snapshot 5 soal Matematika
+      const snapshot = buildExamSnapshot();
+      tally(await seedDoc(
+        "exams",
+        DEMO_EXAM.docId,
+        {
+          judul: DEMO_EXAM.judul,
+          kelas: DEMO_EXAM.kelas,
+          mapel: DEMO_EXAM.mapel,
+          durasi: DEMO_EXAM.durasi,
+          jumlahSoal: snapshot.length,
+          questions: snapshot,
+          aktif: true,
+          createdAt: serverTimestamp(),
+          createdBy: profile.uid,
+          createdByName: profile.nama || ""
+        },
+        `Paket ujian "${DEMO_EXAM.judul}" (${snapshot.length} soal, ${DEMO_EXAM.durasi} menit)`
+      ));
+
+      // Ringkasan
+      const ringkasan =
+        `Selesai. Berhasil: ${stats.ok} • dilewati: ${stats.skip} • gagal: ${stats.error}.`;
+      log(ringkasan, stats.error > 0 ? "error" : "ok");
+
+      if (stats.error > 0) {
+        log("Sebagian data gagal disimpan. Pastikan Anda login sebagai Guru dan firestore.rules sudah dipasang.", "info");
+      } else if (stats.ok > 0) {
+        log("Data demo siap. Silakan buka Dashboard Guru, lalu cek menu Kelas, Bank Soal, dan Buat Ujian.", "info");
+      } else {
+        log("Semua data demo sudah ada sebelumnya — tidak ada perubahan.", "info");
+      }
+
+      showToast(ringkasan, stats.error > 0 ? "error" : "success", 4000);
+      return stats;
+    }
+
+    /* =========================================================
+       INISIALISASI
+       ========================================================= */
+
+    async function init() {
+      try {
+        profile = await protectPage("guru");
+      } catch (error) {
+        return; // protectPage sudah menangani redirect & notifikasi.
+      }
+
+      $("topbarUser").textContent = `Login sebagai: ${profile.nama || profile.email} (Guru/Admin)`;
+      log(`Sesi Guru terverifikasi: ${profile.nama || profile.email}.`, "info");
+      log("Siap menambahkan data demo. Klik tombol di atas.", "info");
+
+      $("seedBtn").addEventListener("click", async () => {
+        const button = $("seedBtn");
+        setButtonLoading(button, true, "Mengisi data...");
+        try {
+          await runSeed();
+        } catch (error) {
+          log(`[GAGAL] Proses terhenti: ${error.message}`, "error");
+          showToast("Proses seeding gagal: " + error.message, "error", 4500);
+        } finally {
+          setButtonLoading(button, false);
+        }
+      });
+
+      $("clearLogBtn").addEventListener("click", () => {
+        logLines = 0;
+        $("logPanel").innerHTML = "";
+        $("logCount").textContent = "0 baris";
+        log("Log dibersihkan.", "info");
+      });
+    }
+
+    init();
+  </script>
+</body>
+</html>

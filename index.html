@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0F172A" />
+  <meta name="description" content="Aplikasi Ujian Online (CBT) untuk SMP Kelas 7, 8, dan 9." />
+  <title>Login — Aplikasi Ujian Online</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="page-auth">
+  <main class="auth">
+    <!-- ===== Hero / Branding (panel navy dengan pola mesh) ===== -->
+    <section class="auth__hero">
+      <div class="auth__brand">
+        <div class="auth__logo">CBT</div>
+        <h1 class="auth__title">Ujian Online</h1>
+        <p class="auth__subtitle" id="schoolNameLogin">SMP — Aplikasi Ujian Online</p>
+        <span class="auth__badge">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="M9 12l2 2 4-4" />
+          </svg>
+          Aman • Cepat • Terpercaya
+        </span>
+      </div>
+
+      <!-- Elemen visual edukasi (inline SVG, tanpa gambar eksternal) -->
+      <ul class="auth__highlights">
+        <li class="auth__highlight">
+          <span class="auth__highlight-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10L12 5 2 10l10 5 10-5z" />
+              <path d="M6 12.5V17c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5" />
+              <path d="M22 10v6" />
+            </svg>
+          </span>
+          <div>
+            <b>Topi Toga &amp; Kelulusan</b>
+            <span>Latihan ujian untuk kelas 7, 8, dan 9</span>
+          </div>
+        </li>
+        <li class="auth__highlight">
+          <span class="auth__highlight-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5z" />
+              <path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H19v3H6.5A2.5 2.5 0 0 1 4 20.5z" />
+              <path d="M9 7h6M9 11h6" />
+            </svg>
+          </span>
+          <div>
+            <b>Bank Soal Terstruktur</b>
+            <span>Pilihan ganda A–D dengan kunci otomatis</span>
+          </div>
+        </li>
+        <li class="auth__highlight">
+          <span class="auth__highlight-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+              <path d="M14 3v5h5" />
+              <path d="M9 13l1.8 1.8L15 10.5" />
+            </svg>
+          </span>
+          <div>
+            <b>Hasil Instan &amp; Pembahasan</b>
+            <span>Nilai, rekap jawaban, dan apresiasi otomatis</span>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <!-- ===== Kartu Login ===== -->
+    <section class="auth__card">
+      <div class="tabs" role="tablist" aria-label="Pilih jenis pengguna">
+        <button type="button" class="tab is-active" role="tab" aria-selected="true" data-tab="guru">Guru / Admin</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="siswa">Siswa</button>
+      </div>
+
+      <form id="loginForm" class="form" novalidate>
+        <div class="field">
+          <label for="email">Email</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            inputmode="email"
+            autocomplete="username"
+            placeholder="nama@sekolah.sch.id"
+            required
+          />
+        </div>
+
+        <div class="field">
+          <label for="password">Kata Sandi</label>
+          <div class="field__password">
+            <input
+              type="password"
+              id="password"
+              name="password"
+              autocomplete="current-password"
+              placeholder="••••••••"
+              required
+            />
+            <button type="button" id="togglePassword" class="field__toggle" aria-label="Tampilkan kata sandi">Lihat</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn--primary btn--lg btn--block" id="loginBtn">Masuk</button>
+
+        <p class="form__hint" id="loginHint">Masuk sebagai Guru / Admin</p>
+      </form>
+
+      <div class="alert alert--info mt-16">
+        <span>Akun siswa dan guru dibuat oleh Admin sekolah pada menu <strong>Manajemen Siswa</strong> di dashboard Guru/Admin.</span>
+      </div>
+    </section>
+
+    <!-- ===== Footer minimalis ===== -->
+    <footer class="auth__footer">
+      <span class="site-footer__brand">Dikembangkan oleh HOB Digital</span>
+      <span class="site-footer__sep">•</span>
+      <a
+        class="site-footer__wa"
+        href="https://wa.me/6285729515776"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.46 1.32 4.96L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm0 18.15c-1.53 0-3.03-.41-4.34-1.19l-.31-.18-3.12.82.83-3.04-.2-.32a8.2 8.2 0 0 1-1.26-4.34c0-4.54 3.7-8.23 8.24-8.23 4.54 0 8.23 3.69 8.23 8.23 0 4.54-3.69 8.25-8.23 8.25zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43-.14 0-.31-.01-.47-.01-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.14-1.18-.06-.11-.22-.17-.47-.29z" />
+        </svg>
+        WhatsApp: 085729515776
+      </a>
+      <span class="site-footer__sep">•</span>
+      <span id="loginYear">© Aplikasi Ujian Online (CBT)</span>
+    </footer>
+  </main>
+
+  <!-- Toast container dibuat otomatis oleh JS bila belum ada -->
+  <script type="module" src="js/auth.js"></script>
+</body>
+</html>

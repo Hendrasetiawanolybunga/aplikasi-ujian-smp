@@ -1,0 +1,178 @@
+=====================================================================
+ FIRESTORE SECURITY RULES — Aplikasi Ujian Online (CBT) SMP
+ Project  : ujian-smp-demo
+ File ini hanya DOKUMENTASI. Isi file ini yang harus disalin ke
+ Firebase Console, bukan dijalankan sebagai kode.
+=====================================================================
+
+PENYEBAB ERROR "Missing or insufficient permissions."
+------------------------------------------------------
+Error tersebut muncul ketika aplikasi mencoba membaca/menulis Firestore
+tetapi aturan (rules) di Firebase Console BELUM dipasang atau masih
+bermoda terkunci (default: "allow read, write: if false").
+
+Alur yang terjadi saat login gagal:
+  1. signInWithEmailAndPassword(...)  -> BERHASIL (login Auth sukses).
+  2. getDoc(users/{uid})              -> DITOLAK oleh rules  => error tampil.
+
+Jadi dokumen users/{uid} yang sudah Anda buat TIDAK masalah; yang perlu
+dibetulkan adalah aturan Firestore di Console.
+
+CARA MEMASANG (WAJIB DIBACA):
+------------------------------------------------------
+  1. Buka Firebase Console > pilih project "ujian-smp-demo".
+  2. Masuk ke menu: Firestore Database > tab "Rules".
+  3. Hapus SEMUA isi editor Rules.
+  4. Salin HANYA mulai dari baris:
+
+         rules_version = '2';
+
+     sampai kurung tutup "}" terakhir (baris ke-2 dari akhir blok di
+     bawah). JANGAN menyertakan baris pembatas "-----" maupun teks
+     penjelasan berbahasa Indonesia di file ini.
+  5. Klik tombol "Publish", tunggu sampai status berubah menjadi
+     "Published" (± beberapa detik).
+  6. Muat ulang aplikasi dengan hard refresh (Ctrl + Shift + R) lalu
+     login kembali.
+
+CATATAN:
+  - Blok "// ===== SALIN ... =====" di bawah ditulis sebagai komentar
+    valid Firestore, sehingga aman ikut tersalin. Yang TIDAK boleh
+    tersalin hanya baris pembatas "-----" dan paragraf penjelasan.
+  - Anda hanya perlu menekan Publish SATU KALI. Setelah itu login dan
+    seluruh fitur aplikasi berjalan normal.
+  - Untuk menambah akun Guru pertama kali: buat user di Firebase Console
+    > Authentication (tab Users), lalu tambahkan dokumen di koleksi
+    "users" dengan docId = UID user tersebut dan field:
+        { nama, email, role: "guru", aktif: true }
+
+PERINGATAN PRODUCTION:
+  - Nonaktifkan pembuatan akun mandiri (public sign-up) di Authentication
+    > Sign-in method, karena akun siswa hanya boleh dibuat oleh Guru.
+  - Kunci jawaban saat ini ikut dibaca di perangkat siswa agar penilaian
+    bisa jalan tanpa server. Untuk keamanan lebih ketat, pindahkan proses
+    penilaian ke Cloud Function / Firebase Extension.
+
+----- SALIN MULAI DARI BARIS DI BAWAH INI (mulai "rules_version") -----
+// ===== SALIN DARI SINI =====
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- FUNGSI BANTU ----------
+    // Membaca profil pengguna yang sedang login (dokumen users/{uid}).
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function hasProfile() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function userProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isActive() {
+      return hasProfile() && userProfile().aktif != false;
+    }
+
+    function isGuru() {
+      return isActive() && userProfile().role == 'guru';
+    }
+
+    function isSiswa() {
+      return isActive() && userProfile().role == 'siswa';
+    }
+
+    // ---------- PENGATURAN SEKOLAH (settings/school) ----------
+    // Halaman login membaca nama sekolah SEBELUM pengguna login,
+    // sehingga read wajib terbuka. Hanya Guru/Admin yang boleh menulis.
+    match /settings/{docId} {
+      allow read: if true;
+      allow write: if isGuru();
+    }
+
+    // ---------- PENGGUNA (users) ----------
+    match /users/{uid} {
+      // PENTING: cek "dokumen milik sendiri" diletakkan PALING DEPAN.
+      // Dengan begitu, setiap pengguna yang sudah login (request.auth != null)
+      // selalu boleh membaca dokumen users/{uid}-nya sendiri, berapa pun role-nya.
+      allow read: if (isSignedIn() && request.auth.uid == uid) || isGuru();
+
+      // Dibuat oleh Guru (lewat instance Auth sekunder) untuk siswa,
+      // atau oleh pengguna yang mendaftarkan dirinya sendiri sebagai 'siswa'.
+      allow create: if isGuru()
+        || (isSignedIn() && request.auth.uid == uid
+            && request.resource.data.role == 'siswa');
+
+      // Guru bebas mengubah; siswa tidak boleh mengubah role/kelas/tingkat sendiri.
+      allow update: if isGuru()
+        || (isSignedIn() && request.auth.uid == uid
+            && request.resource.data.role == resource.data.role
+            && request.resource.data.kelas == resource.data.kelas
+            && request.resource.data.tingkat == resource.data.tingkat);
+
+      allow delete: if isGuru();
+    }
+
+    // ---------- KELAS (classes) ----------
+    match /classes/{classId} {
+      allow read: if isSignedIn();
+      allow write: if isGuru();
+    }
+
+    // ---------- BANK SOAL (questions) ----------
+    // Berisi kunci jawaban -> hanya Guru/Admin yang boleh baca & tulis.
+    match /questions/{questionId} {
+      allow read: if isGuru();
+      allow write: if isGuru();
+    }
+
+    // ---------- UJIAN (exams) ----------
+    // Siswa perlu membaca daftar & isi ujian untuk kelasnya.
+    match /exams/{examId} {
+      allow read: if isSignedIn();
+      allow write: if isGuru();
+    }
+
+    // ---------- HASIL UJIAN (results) ----------
+    match /results/{resultId} {
+      // Guru melihat semua hasil; siswa hanya hasil miliknya.
+      // Query siswa WAJIB memakai filter: .where('uid', '==', uid)
+      allow read: if isGuru()
+        || (isSignedIn() && request.auth.uid == resource.data.uid);
+
+      // Siswa boleh membuat hasil miliknya sendiri; guru boleh memperbaiki.
+      allow create: if isGuru()
+        || (isSignedIn()
+            && request.resource.data.uid == request.auth.uid
+            && request.resource.data.nilai is number
+            && request.resource.data.examId is string);
+
+      // Hasil yang sudah dikirim tidak boleh diubah/dihapus siswa.
+      allow update, delete: if isGuru();
+    }
+
+    // ---------- DEFAULT: TOLAK SEMUA ----------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+// ===== SALIN SAMPAI SINI =====
+----- SALIN SAMPAI BARIS DI ATAS INI -----
+
+=====================================================================
+RINGKASAN HAK AKSES
+=====================================================================
+  settings/school   : read publik (untuk login), tulis Guru/Admin.
+  users/{uid}       : pengguna login boleh read/update dokumennya sendiri
+                      (tanpa mengubah role/kelas); Guru read/delete semua.
+  classes           : read semua pengguna login, tulis Guru/Admin.
+  questions         : read & tulis hanya Guru/Admin.
+  exams             : read semua pengguna login, tulis Guru/Admin.
+  results           : siswa read/create miliknya sendiri (uid == auth.uid),
+                      Guru read semua & update/delete.
+=====================================================================

@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0F172A" />
+  <title>Dashboard Guru / Admin — Aplikasi Ujian Online</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- ===== Topbar ===== -->
+    <header class="topbar">
+      <div class="topbar__brand">
+        <div class="topbar__logo">CBT</div>
+        <div>
+          <div class="topbar__title" id="topbarSchool">Dashboard Guru / Admin</div>
+          <div class="topbar__sub" id="topbarPeriode">Memuat data sekolah...</div>
+        </div>
+      </div>
+      <div class="topbar__user">
+        <div class="avatar" id="userAvatar">G</div>
+        <button type="button" class="icon-btn" id="logoutBtn" title="Keluar" aria-label="Keluar">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <path d="M16 17l5-5-5-5" /><path d="M21 12H9" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="app__body">
+      <!-- ===== Sidebar (desktop) ===== -->
+      <aside class="sidebar">
+        <div class="sidebar__heading">Menu Guru / Admin</div>
+        <button type="button" class="nav-item is-active" data-view="pengaturan">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.9 1.17 2 2 0 1 1-4 0 1.65 1.65 0 0 0-2.9-1.17l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.17-2.9 2 2 0 1 1 0-4 1.65 1.65 0 0 0 1.17-2.9l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 2.9-1.17 2 2 0 1 1 4 0A1.65 1.65 0 0 0 18 4.6a1.65 1.65 0 0 0 2.9 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 21.4 9a1.65 1.65 0 0 0 1.17 2.9 2 2 0 1 1 0 4 1.65 1.65 0 0 0-1.17 2.9z"/></svg>
+          <span>Pengaturan Sekolah</span>
+        </button>
+        <button type="button" class="nav-item" data-view="kelas">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z"/><path d="M8 5v14M16 5v14"/></svg>
+          <span>Manajemen Kelas</span>
+        </button>
+        <button type="button" class="nav-item" data-view="soal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+          <span>Bank Soal</span>
+        </button>
+        <button type="button" class="nav-item" data-view="ujian">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>
+          <span>Buat Ujian</span>
+        </button>
+        <button type="button" class="nav-item" data-view="siswa">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
+          <span>Manajemen Siswa</span>
+        </button>
+        <button type="button" class="nav-item" data-view="hasil">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l3-3 3 3 5-6"/></svg>
+          <span>Rekap Hasil</span>
+        </button>
+      </aside>
+
+      <main class="main-area">
+        <!-- ================= VIEW: PENGATURAN ================= -->
+        <section id="view-pengaturan" class="view">
+          <div class="page-head">
+            <h1>Pengaturan Sekolah</h1>
+            <p>Informasi ini tampil di halaman login dan kartu ujian siswa.</p>
+          </div>
+
+          <div class="card">
+            <form id="settingsForm" class="form" novalidate>
+              <div class="field">
+                <label for="setNamaSekolah">Nama Sekolah</label>
+                <input type="text" id="setNamaSekolah" placeholder="SMP Negeri 1 Nusantara" required />
+              </div>
+              <div class="form-grid form-grid--2">
+                <div class="field">
+                  <label for="setTahunAjaran">Tahun Ajaran</label>
+                  <input type="text" id="setTahunAjaran" placeholder="2025/2026" />
+                </div>
+                <div class="field">
+                  <label for="setSemester">Semester</label>
+                  <select id="setSemester">
+                    <option value="Ganjil">Ganjil</option>
+                    <option value="Genap">Genap</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="setKepalaSekolah">Nama Kepala Sekolah</label>
+                <input type="text" id="setKepalaSekolah" placeholder="Opsional" />
+              </div>
+              <div class="btn-group">
+                <button type="submit" class="btn btn--primary" id="settingsSubmit">Simpan Pengaturan</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="section-title">
+              <h2>Ringkasan Data</h2>
+            </div>
+            <div class="stat-grid">
+              <div class="stat stat--blue">
+                <div class="stat__label">Total Kelas</div>
+                <div class="stat__value" id="statKelas">0</div>
+              </div>
+              <div class="stat stat--navy">
+                <div class="stat__label">Total Soal</div>
+                <div class="stat__value" id="statSoal">0</div>
+              </div>
+              <div class="stat stat--emerald">
+                <div class="stat__label">Total Ujian</div>
+                <div class="stat__value" id="statUjian">0</div>
+              </div>
+              <div class="stat stat--amber">
+                <div class="stat__label">Total Siswa</div>
+                <div class="stat__value" id="statSiswa">0</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: KELAS ================= -->
+        <section id="view-kelas" class="view" hidden>
+          <div class="page-head">
+            <h1>Manajemen Kelas</h1>
+            <p>Kelola daftar kelas untuk tingkat 7, 8, dan 9.</p>
+          </div>
+
+          <div class="card">
+            <div class="section-title">
+              <h2 id="classFormTitle">Tambah Kelas</h2>
+              <button type="button" class="btn btn--ghost btn--sm" id="classReset">Form Baru</button>
+            </div>
+            <form id="classForm" class="form" novalidate>
+              <div class="form-grid form-grid--2">
+                <div class="field">
+                  <label for="classTingkat">Tingkat</label>
+                  <select id="classTingkat">
+                    <option value="7">Kelas 7</option>
+                    <option value="8">Kelas 8</option>
+                    <option value="9">Kelas 9</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="className">Nama Kelas</label>
+                  <input type="text" id="className" placeholder="Contoh: 7A" required />
+                </div>
+              </div>
+              <div class="btn-group">
+                <button type="submit" class="btn btn--primary" id="classSubmit">Tambah Kelas</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="mt-16">
+            <div class="section-title">
+              <h2>Daftar Kelas</h2>
+            </div>
+            <div id="classList" class="list"></div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: BANK SOAL ================= -->
+        <section id="view-soal" class="view" hidden>
+          <div class="page-head">
+            <h1>Bank Soal</h1>
+            <p>Buat soal pilihan ganda (A–D) beserta kunci jawaban.</p>
+          </div>
+
+          <div class="card">
+            <div class="section-title">
+              <h2 id="questionFormTitle">Tambah Soal Baru</h2>
+              <button type="button" class="btn btn--ghost btn--sm" id="questionReset">Form Baru</button>
+            </div>
+            <form id="questionForm" class="form" novalidate>
+              <input type="hidden" id="questionId" />
+              <div class="form-grid form-grid--2">
+                <div class="field">
+                  <label for="qKelas">Kelas</label>
+                  <select id="qKelas">
+                    <option value="7">Kelas 7</option>
+                    <option value="8">Kelas 8</option>
+                    <option value="9">Kelas 9</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="qMapel">Mata Pelajaran</label>
+                  <input type="text" id="qMapel" list="mapelList" placeholder="Contoh: Matematika" required />
+                  <datalist id="mapelList"></datalist>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="qPertanyaan">Pertanyaan</label>
+                <textarea id="qPertanyaan" placeholder="Tulis pertanyaan di sini..." required></textarea>
+              </div>
+
+              <div class="form-grid form-grid--2">
+                <div class="field">
+                  <label for="qOpsiA">Opsi A</label>
+                  <input type="text" id="qOpsiA" required />
+                </div>
+                <div class="field">
+                  <label for="qOpsiB">Opsi B</label>
+                  <input type="text" id="qOpsiB" required />
+                </div>
+                <div class="field">
+                  <label for="qOpsiC">Opsi C</label>
+                  <input type="text" id="qOpsiC" required />
+                </div>
+                <div class="field">
+                  <label for="qOpsiD">Opsi D</label>
+                  <input type="text" id="qOpsiD" required />
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="qKunci">Kunci Jawaban</label>
+                <select id="qKunci">
+                  <option value="A">A</option>
+                  <option value="B">B</option>
+                  <option value="C">C</option>
+                  <option value="D">D</option>
+                </select>
+              </div>
+
+              <div class="btn-group">
+                <button type="submit" class="btn btn--primary" id="questionSubmit">Simpan Soal</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="mt-16">
+            <div class="section-title">
+              <h2>Daftar Soal</h2>
+              <span class="badge badge--blue" id="questionCount">0 soal</span>
+            </div>
+
+            <div class="card mb-12">
+              <div class="form-grid form-grid--2">
+                <div class="field">
+                  <label for="filterKelasSoal">Filter Kelas</label>
+                  <select id="filterKelasSoal">
+                    <option value="">Semua Kelas</option>
+                    <option value="7">Kelas 7</option>
+                    <option value="8">Kelas 8</option>
+                    <option value="9">Kelas 9</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="filterMapelSoal">Filter Mata Pelajaran</label>
+                  <select id="filterMapelSoal">
+                    <option value="">Semua Mapel</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div id="questionList" class="list"></div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: UJIAN ================= -->
+        <section id="view-ujian" class="view" hidden>
+          <div class="page-head">
+            <h1>Buat Ujian</h1>
+            <p>Susun paket ujian dari soal yang tersedia di Bank Soal.</p>
+          </div>
+
+          <div class="card">
+            <div class="section-title">
+              <h2 id="examFormTitle">Buat Paket Ujian Baru</h2>
+              <button type="button" class="btn btn--ghost btn--sm" id="examReset">Form Baru</button>
+            </div>
+            <form id="examForm" class="form" novalidate>
+              <div class="field">
+                <label for="eJudul">Judul Ujian</label>
+                <input type="text" id="eJudul" placeholder="Contoh: UAS Matematika Semester Ganjil" required />
+              </div>
+              <div class="form-grid form-grid--2">
+                <div class="field">
+                  <label for="eKelas">Kelas</label>
+                  <select id="eKelas">
+                    <option value="7">Kelas 7</option>
+                    <option value="8">Kelas 8</option>
+                    <option value="9">Kelas 9</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="eMapel">Mata Pelajaran</label>
+                  <input type="text" id="eMapel" list="mapelList" placeholder="Contoh: Matematika" required />
+                </div>
+              </div>
+              <div class="form-grid form-grid--2">
+                <div class="field">
+                  <label for="eDurasi">Durasi (menit)</label>
+                  <input type="number" id="eDurasi" min="1" max="300" value="60" required />
+                </div>
+                <div class="field">
+                  <label for="eJumlahSoal">Jumlah Soal Diambil</label>
+                  <input type="number" id="eJumlahSoal" min="1" value="20" required />
+                  <span class="field__hint" id="eJumlahSoalHint">Tersedia: - soal untuk pilihan ini.</span>
+                </div>
+              </div>
+              <label class="checkbox">
+                <input type="checkbox" id="eAcak" checked />
+                <span>Acak urutan soal</span>
+              </label>
+              <div class="btn-group">
+                <button type="submit" class="btn btn--primary" id="examSubmit">Buat Ujian</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="mt-16">
+            <div class="section-title">
+              <h2>Daftar Ujian</h2>
+            </div>
+            <div id="examList" class="list"></div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: SISWA ================= -->
+        <section id="view-siswa" class="view" hidden>
+          <div class="page-head">
+            <h1>Manajemen Siswa</h1>
+            <p>Buat akun login siswa dan tentukan kelasnya.</p>
+          </div>
+
+          <div class="alert alert--warn">
+            <span>Password minimal 6 karakter. Berikan email &amp; password kepada siswa untuk login di tab <strong>Siswa</strong>.</span>
+          </div>
+
+          <div class="card">
+            <div class="section-title">
+              <h2 id="studentFormTitle">Tambah Akun Siswa</h2>
+              <button type="button" class="btn btn--ghost btn--sm" id="studentReset">Form Baru</button>
+            </div>
+            <form id="studentForm" class="form" novalidate>
+              <div class="field">
+                <label for="sNama">Nama Lengkap Siswa</label>
+                <input type="text" id="sNama" placeholder="Contoh: Budi Santoso" required />
+              </div>
+              <div class="form-grid form-grid--2">
+                <div class="field">
+                  <label for="sEmail">Email</label>
+                  <input type="email" id="sEmail" placeholder="budi@sekolah.sch.id" required />
+                </div>
+                <div class="field">
+                  <label for="sPassword">Password</label>
+                  <input type="text" id="sPassword" placeholder="Minimal 6 karakter" required />
+                </div>
+              </div>
+              <div class="field">
+                <label for="sKelas">Kelas</label>
+                <select id="sKelas" required></select>
+              </div>
+              <div class="btn-group">
+                <button type="submit" class="btn btn--primary" id="studentSubmit">Tambah Siswa</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="mt-16">
+            <div class="section-title">
+              <h2>Daftar Siswa</h2>
+              <span class="badge badge--blue" id="studentCount">0 siswa</span>
+            </div>
+            <div class="card mb-12">
+              <div class="field">
+                <label for="filterKelasSiswa">Filter Kelas</label>
+                <select id="filterKelasSiswa">
+                  <option value="">Semua Kelas</option>
+                </select>
+              </div>
+            </div>
+            <div id="studentList" class="list"></div>
+          </div>
+        </section>
+
+        <!-- ================= VIEW: HASIL ================= -->
+        <section id="view-hasil" class="view" hidden>
+          <div class="page-head">
+            <h1>Rekap Hasil Ujian</h1>
+            <p>Pantau nilai siswa dan ekspor data ke CSV/Excel.</p>
+          </div>
+
+          <div class="card mb-12">
+            <div class="form-grid form-grid--2">
+              <div class="field">
+                <label for="hasilExamFilter">Filter Ujian</label>
+                <select id="hasilExamFilter">
+                  <option value="">Semua Ujian</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="hasilKelasFilter">Filter Kelas</label>
+                <select id="hasilKelasFilter">
+                  <option value="">Semua Kelas</option>
+                  <option value="7">Kelas 7</option>
+                  <option value="8">Kelas 8</option>
+                  <option value="9">Kelas 9</option>
+                </select>
+              </div>
+            </div>
+            <div class="btn-group mt-12">
+              <button type="button" class="btn btn--success" id="exportCsvBtn">Export CSV</button>
+              <button type="button" class="btn btn--ghost" id="refreshHasilBtn">Muat Ulang</button>
+            </div>
+          </div>
+
+          <div class="stat-grid mb-12">
+            <div class="stat stat--blue">
+              <div class="stat__label">Jumlah Peserta</div>
+              <div class="stat__value" id="statPeserta">0</div>
+            </div>
+            <div class="stat stat--emerald">
+              <div class="stat__label">Rata-rata Nilai</div>
+              <div class="stat__value" id="statRata">0</div>
+            </div>
+            <div class="stat stat--navy">
+              <div class="stat__label">Nilai Tertinggi</div>
+              <div class="stat__value" id="statMax">0</div>
+            </div>
+            <div class="stat stat--amber">
+              <div class="stat__label">Nilai Terendah</div>
+              <div class="stat__value" id="statMin">0</div>
+            </div>
+          </div>
+
+          <div id="hasilList"></div>
+        </section>
+      </main>
+    </div>
+
+    <!-- ===== Bottom navigation (mobile) ===== -->
+    <nav class="bottomnav" aria-label="Navigasi utama">
+      <button type="button" class="nav-item is-active" data-view="pengaturan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.9 1.17 2 2 0 1 1-4 0 1.65 1.65 0 0 0-2.9-1.17l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.17-2.9 2 2 0 1 1 0-4 1.65 1.65 0 0 0 1.17-2.9l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 2.9-1.17 2 2 0 1 1 4 0A1.65 1.65 0 0 0 18 4.6a1.65 1.65 0 0 0 2.9 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 21.4 9a1.65 1.65 0 0 0 1.17 2.9 2 2 0 1 1 0 4 1.65 1.65 0 0 0-1.17 2.9z"/></svg>
+        <span>Sekolah</span>
+      </button>
+      <button type="button" class="nav-item" data-view="kelas">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3z"/><path d="M8 5v14M16 5v14"/></svg>
+        <span>Kelas</span>
+      </button>
+      <button type="button" class="nav-item" data-view="soal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+        <span>Soal</span>
+      </button>
+      <button type="button" class="nav-item" data-view="ujian">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="9"/></svg>
+        <span>Ujian</span>
+      </button>
+      <button type="button" class="nav-item" data-view="siswa">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/></svg>
+        <span>Siswa</span>
+      </button>
+      <button type="button" class="nav-item" data-view="hasil">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l3-3 3 3 5-6"/></svg>
+        <span>Hasil</span>
+      </button>
+    </nav>
+
+    <!-- ===== Footer minimalis ===== -->
+    <footer class="site-footer">
+      <span class="site-footer__brand">Dikembangkan oleh HOB Digital</span>
+      <span class="site-footer__sep">•</span>
+      <a
+        class="site-footer__wa"
+        href="https://wa.me/6285729515776"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.46 1.32 4.96L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm0 18.15c-1.53 0-3.03-.41-4.34-1.19l-.31-.18-3.12.82.83-3.04-.2-.32a8.2 8.2 0 0 1-1.26-4.34c0-4.54 3.7-8.23 8.24-8.23 4.54 0 8.23 3.69 8.23 8.23 0 4.54-3.69 8.25-8.23 8.25zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.16.25-.64.81-.79.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43-.14 0-.31-.01-.47-.01-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.14-1.18-.06-.11-.22-.17-.47-.29z" />
+        </svg>
+        WhatsApp: 085729515776
+      </a>
+    </footer>
+  </div>
+
+  <!-- ===== Modal Detail Data ===== -->
+  <div class="modal" id="detailModal" hidden>
+    <div class="modal__backdrop" data-detail-close></div>
+    <div class="modal__dialog modal__dialog--detail card" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <div class="modal__head">
+        <div>
+          <div class="modal__eyebrow" id="detailEyebrow">Detail Data</div>
+          <h3 class="modal__title" id="detailTitle">Detail</h3>
+        </div>
+        <button type="button" class="modal__close" aria-label="Tutup detail" data-detail-close>&times;</button>
+      </div>
+      <div class="modal__body" id="detailBody"></div>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost" data-detail-close>Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Modal konfirmasi bersama ===== -->
+  <div class="modal" id="confirmModal" hidden>
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__dialog card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <h3 class="modal__title" id="confirmTitle">Konfirmasi</h3>
+      <p class="modal__text" id="confirmMessage"></p>
+      <div class="modal__actions">
+        <button type="button" class="btn btn--ghost" id="confirmCancel" data-close>Batal</button>
+        <button type="button" class="btn btn--primary" id="confirmOk">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/guru.js"></script>
+</body>
+</html>
