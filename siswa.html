@@ -181,6 +181,10 @@
     <div class="exam-body" id="examBody">
       <div class="question-card">
         <div class="question-label" id="examQuestionLabel">Soal 1</div>
+        <div class="question-media" id="examQuestionMedia" hidden>
+          <img class="question-media__img" id="examQuestionImage" alt="Gambar soal" />
+          <div class="question-media__caption" id="examQuestionCaption" hidden></div>
+        </div>
         <h2 class="question-text" id="examQuestionText"></h2>
         <div class="options" id="examOptions"></div>
       </div>
@@ -243,6 +247,13 @@
         <button type="button" class="btn btn--primary btn--block" id="warningOk">Saya Mengerti, Lanjutkan Ujian</button>
       </div>
     </div>
+  </div>
+
+  <!-- ===== Lightbox gambar soal (tap untuk perbesar) ===== -->
+  <div class="lightbox" id="lightbox" hidden>
+    <div class="lightbox__backdrop" data-lightbox-close></div>
+    <button type="button" class="lightbox__close" data-lightbox-close aria-label="Tutup gambar">&times;</button>
+    <img class="lightbox__img" id="lightboxImg" alt="Gambar soal diperbesar" />
   </div>
 
   <script type="module" src="js/siswa.js"></script>

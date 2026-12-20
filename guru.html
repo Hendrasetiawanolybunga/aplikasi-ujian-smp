@@ -226,6 +226,24 @@
                 </select>
               </div>
 
+              <div class="field">
+                <label for="qGambar">Gambar Soal (Opsional)</label>
+                <input type="file" id="qGambar" accept="image/*" />
+                <p class="text-sm muted mt-8" id="qGambarHint">Format JPG/PNG/WebP. Gambar otomatis dikompres (maks lebar 800px).</p>
+                <div class="img-upload" id="qGambarPanel" hidden>
+                  <img id="qGambarPreview" class="img-upload__preview" alt="Pratinjau gambar soal" />
+                  <div class="img-upload__info">
+                    <span class="badge badge--emerald" id="qGambarSize">0 KB</span>
+                    <button type="button" class="btn btn--danger btn--sm" id="qGambarRemove">Hapus Gambar</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="qGambarKet">Keterangan Gambar (Opsional)</label>
+                <input type="text" id="qGambarKet" placeholder="Contoh: Grafik suhu harian di Jakarta" />
+              </div>
+
               <div class="btn-group">
                 <button type="submit" class="btn btn--primary" id="questionSubmit">Simpan Soal</button>
               </div>

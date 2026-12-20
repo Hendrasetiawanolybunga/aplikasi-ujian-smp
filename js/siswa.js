@@ -454,6 +454,8 @@ function renderQuestion() {
   $("examQuestionLabel").textContent = `Soal ${state.currentIndex + 1} • ${exam.mapel}`;
   $("examQuestionText").textContent = question.pertanyaan || "";
 
+  renderQuestionMedia(question);
+
   const selected = state.answers[question.id];
   $("examOptions").innerHTML = OPTION_KEYS.map((key) => {
     const isSelected = selected === key;
@@ -502,6 +504,71 @@ function updateExamProgress() {
   if (countEl) countEl.textContent = answered;
   if (totalEl) totalEl.textContent = total;
   if (fillEl) fillEl.style.width = `${persen}%`;
+}
+
+/** Menampilkan gambar soal (opsional) beserta keterangannya di atas teks soal. */
+function renderQuestionMedia(question) {
+  const media = $("examQuestionMedia");
+  const img = $("examQuestionImage");
+  const caption = $("examQuestionCaption");
+  if (!media || !img || !caption) return;
+
+  const gambar = question ? question.gambar : "";
+  if (gambar) {
+    media.hidden = false;
+    img.src = gambar;
+    img.alt = question.gambarKet || "Gambar soal";
+    img.onclick = () => openLightbox(gambar);
+    if (question.gambarKet) {
+      caption.textContent = question.gambarKet;
+      caption.hidden = false;
+    } else {
+      caption.textContent = "";
+      caption.hidden = true;
+    }
+  } else {
+    media.hidden = true;
+    img.removeAttribute("src");
+    img.onclick = null;
+    caption.textContent = "";
+    caption.hidden = true;
+  }
+}
+
+/* =========================================================
+   LIGHTBOX GAMBAR SOAL (tap untuk perbesar)
+   ========================================================= */
+
+function openLightbox(src) {
+  const lightbox = $("lightbox");
+  const img = $("lightboxImg");
+  if (!lightbox || !img || !src) return;
+  img.src = src;
+  lightbox.hidden = false;
+  requestAnimationFrame(() => lightbox.classList.add("lightbox--show"));
+  document.body.style.overflow = "hidden";
+}
+
+function closeLightbox() {
+  const lightbox = $("lightbox");
+  if (!lightbox || lightbox.hidden) return;
+  lightbox.classList.remove("lightbox--show");
+  window.setTimeout(() => {
+    lightbox.hidden = true;
+    $("lightboxImg").removeAttribute("src");
+  }, 200);
+  document.body.style.overflow = state.activeExam ? "hidden" : "";
+}
+
+function bindLightbox() {
+  const lightbox = $("lightbox");
+  if (!lightbox) return;
+  lightbox.querySelectorAll("[data-lightbox-close]").forEach((el) => {
+    el.addEventListener("click", closeLightbox);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeLightbox();
+  });
 }
 
 function selectAnswer(key) {
@@ -820,12 +887,20 @@ function renderReview(result, questions) {
         ? `<span class="badge badge--emerald">Benar</span>`
         : `<span class="badge badge--red">Salah</span>`;
 
+      const mediaHtml = q.gambar
+        ? `<div class="review-item__media">
+            <img class="question-media__img js-review-img" data-src="${q.gambar}" alt="${escapeHtml(q.gambarKet || "Gambar soal")}" />
+            ${q.gambarKet ? `<div class="question-media__caption">${escapeHtml(q.gambarKet)}</div>` : ""}
+          </div>`
+        : "";
+
       return `
         <div class="review-item">
           <div class="review-item__head">
             <strong>Soal ${index + 1}</strong>
             ${statusBadge}
           </div>
+          ${mediaHtml}
           <p>${escapeHtml(q.pertanyaan)}</p>
           <div class="mt-8">
             ${OPTION_KEYS.map((key) => {
@@ -844,6 +919,12 @@ function renderReview(result, questions) {
         </div>`;
     })
     .join("");
+
+  // Muat gambar dari data-src (Base64) lalu aktifkan tap untuk perbesar.
+  container.querySelectorAll(".js-review-img").forEach((img) => {
+    img.src = img.dataset.src;
+    img.addEventListener("click", () => openLightbox(img.dataset.src));
+  });
 }
 
 /* =========================================================
@@ -858,6 +939,8 @@ function bindExamControls() {
   $("finishBtn").addEventListener("click", () => finishExam(false));
   $("finishFromNavBtn").addEventListener("click", () => finishExam(false));
   $("warningOk").addEventListener("click", closeWarningModal);
+
+  bindLightbox();
 
   $("navPanel").querySelectorAll("[data-close-nav]").forEach((el) => {
     el.addEventListener("click", closeNavPanel);

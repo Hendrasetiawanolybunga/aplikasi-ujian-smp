@@ -52,13 +52,20 @@ const state = {
   editingQuestionId: null,
   editingClassId: null,
   editingExamId: null,
-  editingStudentId: null
+  editingStudentId: null,
+  questionGambar: ""
 };
 
 /** Pintasan getElementById. */
 const $ = (id) => document.getElementById(id);
 
 const OPTION_KEYS = ["A", "B", "C", "D"];
+
+/* Batas kompresi gambar soal (agar hemat kuota Firestore Spark tanpa Cloud Storage). */
+const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const IMAGE_MAX_WIDTH = 800;
+const IMAGE_TARGET_BYTES = 250 * 1024; // 250 KB
+const EXAM_SNAPSHOT_MAX_BYTES = 900 * 1024; // batas aman di bawah limit dokumen Firestore 1 MB
 
 /* =========================================================
    UTILITAS
@@ -133,6 +140,133 @@ function firestoreMessage(error) {
     return "Format email tidak valid.";
   }
   return error.message || "Terjadi kesalahan.";
+}
+
+/* =========================================================
+   KOMPRESI GAMBAR SOAL (HTML5 Canvas -> Base64 Firestore)
+   ========================================================= */
+
+/** Menghitung perkiraan ukuran byte dari sebuah data URL Base64. */
+function dataUrlBytes(dataUrl) {
+  if (!dataUrl) return 0;
+  const base64 = String(dataUrl).split(",")[1] || "";
+  return Math.ceil((base64.length * 3) / 4);
+}
+
+/** Memuat file gambar menjadi elemen Image untuk digambar ke Canvas. */
+function loadImageElement(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("Gambar tidak dapat dibaca."));
+    };
+    img.src = url;
+  });
+}
+
+/**
+ * Mengompres & me-resize gambar di sisi klien memakai Canvas.
+ * Lebar maksimal 800px, format JPEG kualitas 0.72, lalu diturunkan
+ * bertahap sampai ukuran Base64 <= 250 KB.
+ * @param {File} file file gambar dari input
+ * @returns {Promise<string>} data URL Base64 hasil kompresi
+ */
+async function compressImage(file) {
+  if (!file || !ALLOWED_IMAGE_TYPES.includes(file.type)) {
+    throw new Error("Format gambar harus JPG, PNG, atau WebP.");
+  }
+
+  const img = await loadImageElement(file);
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Perangkat tidak mendukung pemrosesan gambar.");
+
+  let quality = 0.72;
+  let maxWidth = IMAGE_MAX_WIDTH;
+  let dataUrl = "";
+
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const scale = Math.min(1, maxWidth / img.width);
+    const width = Math.max(1, Math.round(img.width * scale));
+    const height = Math.max(1, Math.round(img.height * scale));
+
+    canvas.width = width;
+    canvas.height = height;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(img, 0, 0, width, height);
+
+    dataUrl = canvas.toDataURL("image/jpeg", quality);
+    if (dataUrlBytes(dataUrl) <= IMAGE_TARGET_BYTES) break;
+
+    if (quality > 0.42) {
+      quality = Math.max(0.42, quality - 0.1);
+    } else {
+      maxWidth = Math.max(320, Math.round(maxWidth * 0.8));
+    }
+  }
+
+  return dataUrl;
+}
+
+/** Memperbarui panel pratinjau gambar soal (preview, ukuran, hint). */
+function renderQuestionImageUI() {
+  const panel = $("qGambarPanel");
+  const img = $("qGambarPreview");
+  const sizeEl = $("qGambarSize");
+  const hint = $("qGambarHint");
+  if (!panel) return;
+
+  if (state.questionGambar) {
+    panel.hidden = false;
+    img.src = state.questionGambar;
+    sizeEl.textContent = `${(dataUrlBytes(state.questionGambar) / 1024).toFixed(1)} KB`;
+    hint.textContent = "Gambar siap disimpan. Gunakan \"Hapus Gambar\" untuk mengganti.";
+  } else {
+    panel.hidden = true;
+    img.removeAttribute("src");
+    sizeEl.textContent = "";
+    hint.textContent = "Format JPG/PNG/WebP. Gambar otomatis dikompres (maks lebar 800px).";
+  }
+}
+
+/** Menangani pemilihan file gambar: validasi, kompresi, lalu tampilkan pratinjau. */
+async function handleQuestionImageSelect(event) {
+  const input = event.target;
+  const file = input.files && input.files[0];
+  if (!file) return;
+
+  if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+    showToast("Format gambar harus JPG, PNG, atau WebP.", "error", 4000);
+    input.value = "";
+    return;
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    showToast("Ukuran file terlalu besar (maksimal 8 MB).", "warn", 4200);
+    input.value = "";
+    return;
+  }
+
+  const hint = $("qGambarHint");
+  if (hint) hint.textContent = "Mengompres gambar...";
+
+  try {
+    const dataUrl = await compressImage(file);
+    state.questionGambar = dataUrl;
+    renderQuestionImageUI();
+    showToast(`Gambar siap digunakan (${(dataUrlBytes(dataUrl) / 1024).toFixed(1)} KB).`, "success", 2600);
+  } catch (error) {
+    state.questionGambar = "";
+    input.value = "";
+    renderQuestionImageUI();
+    showToast(error.message || "Gambar gagal diproses.", "error", 4200);
+  }
 }
 
 /* =========================================================
@@ -474,6 +608,8 @@ function bindQuestions() {
       opsiC: $("qOpsiC").value.trim(),
       opsiD: $("qOpsiD").value.trim(),
       kunci: $("qKunci").value,
+      gambar: state.questionGambar || "",
+      gambarKet: $("qGambarKet").value.trim(),
       updatedAt: serverTimestamp()
     };
 
@@ -504,12 +640,20 @@ function bindQuestions() {
   });
 
   $("questionReset").addEventListener("click", resetQuestionForm);
+  $("qGambar").addEventListener("change", handleQuestionImageSelect);
+  $("qGambarRemove").addEventListener("click", () => {
+    state.questionGambar = "";
+    $("qGambar").value = "";
+    renderQuestionImageUI();
+    showToast("Gambar soal dihapus.", "info", 1800);
+  });
   $("filterKelasSoal").addEventListener("change", renderQuestions);
   $("filterMapelSoal").addEventListener("change", renderQuestions);
 }
 
 function resetQuestionForm() {
   state.editingQuestionId = null;
+  state.questionGambar = "";
   $("questionId").value = "";
   $("qPertanyaan").value = "";
   $("qOpsiA").value = "";
@@ -517,8 +661,11 @@ function resetQuestionForm() {
   $("qOpsiC").value = "";
   $("qOpsiD").value = "";
   $("qKunci").value = "A";
+  $("qGambar").value = "";
+  $("qGambarKet").value = "";
   $("questionFormTitle").textContent = "Tambah Soal Baru";
   $("questionSubmit").textContent = "Simpan Soal";
+  renderQuestionImageUI();
 }
 
 function startEditQuestion(questionId) {
@@ -526,6 +673,7 @@ function startEditQuestion(questionId) {
   if (!soal) return;
 
   state.editingQuestionId = questionId;
+  state.questionGambar = soal.gambar || "";
   $("questionId").value = questionId;
   $("qKelas").value = soal.kelas || "7";
   $("qMapel").value = soal.mapel || "";
@@ -535,8 +683,11 @@ function startEditQuestion(questionId) {
   $("qOpsiC").value = soal.opsiC || "";
   $("qOpsiD").value = soal.opsiD || "";
   $("qKunci").value = soal.kunci || "A";
+  $("qGambar").value = "";
+  $("qGambarKet").value = soal.gambarKet || "";
   $("questionFormTitle").textContent = "Edit Soal";
   $("questionSubmit").textContent = "Perbarui Soal";
+  renderQuestionImageUI();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -560,8 +711,18 @@ function openQuestionDetail(questionId) {
       detailRow("Mata Pelajaran", soal.mapel),
       detailRow("Kelas / Tingkat", `Kelas ${soal.kelas}`),
       detailRow("Kunci Jawaban", soal.kunci),
+      detailRow("Ada Gambar", soal.gambar ? "Ya" : "Tidak"),
       detailRow("Dibuat", soal.createdAt ? formatDateTime(soal.createdAt) : "-"),
       soal.updatedAt ? detailRow("Terakhir Diperbarui", formatDateTime(soal.updatedAt)) : "",
+      soal.gambar
+        ? detailBlock(
+            "Gambar Soal",
+            `<div class="detail-media">
+              <img class="question-media__img" src="${soal.gambar}" alt="${escapeHtml(soal.gambarKet || "Gambar soal")}" />
+              ${soal.gambarKet ? `<div class="question-media__caption">${escapeHtml(soal.gambarKet)}</div>` : ""}
+            </div>`
+          )
+        : "",
       detailBlock("Pertanyaan", `<div class="detail-question">${escapeHtml(soal.pertanyaan)}</div>`),
       detailBlock("Pilihan Jawaban (A–D)", opsiHtml)
     ].join("")
@@ -661,9 +822,11 @@ function renderQuestions() {
             <div class="list-item__meta">
               <span class="badge badge--blue">Kelas ${escapeHtml(q.kelas)}</span>
               <span class="badge badge--emerald">${escapeHtml(q.mapel)}</span>
+              ${q.gambar ? `<span class="badge badge--amber">Ada Gambar</span>` : ""}
             </div>
           </div>
         </div>
+        ${q.gambar ? `<img class="thumb js-qthumb" data-src="${q.gambar}" alt="${escapeHtml(q.gambarKet || "Gambar soal")}" />` : ""}
         <div class="mt-12">
           ${OPTION_KEYS.map((key) => {
             const isCorrect = q.kunci === key;
@@ -682,6 +845,9 @@ function renderQuestions() {
     )
     .join("");
 
+  container.querySelectorAll(".js-qthumb").forEach((img) => {
+    img.src = img.dataset.src;
+  });
   container.querySelectorAll("[data-detail-question]").forEach((btn) => {
     btn.addEventListener("click", () => openQuestionDetail(btn.dataset.detailQuestion));
   });
@@ -735,8 +901,21 @@ function bindExams() {
       opsiB: q.opsiB,
       opsiC: q.opsiC,
       opsiD: q.opsiD,
-      kunci: q.kunci
+      kunci: q.kunci,
+      gambar: q.gambar || "",
+      gambarKet: q.gambarKet || ""
     }));
+
+    // Gambar disimpan sebagai Base64 di dalam dokumen ujian.
+    // Batasi ukuran agar tidak melewati limit dokumen Firestore (1 MB).
+    const snapshotBytes = JSON.stringify(questionsSnapshot).length;
+    if (snapshotBytes > EXAM_SNAPSHOT_MAX_BYTES) {
+      return showToast(
+        "Ukuran paket ujian terlalu besar (melebihi batas aman 900 KB). Kurangi jumlah soal bergambar atau gunakan gambar yang lebih kecil.",
+        "error",
+        6000
+      );
+    }
 
     setButtonLoading(button, true, isEdit ? "Memperbarui..." : "Membuat...");
     try {
